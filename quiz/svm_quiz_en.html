@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Embedded AI & SVM — End-of-Lecture Quiz</title>
+<style>
+  :root{
+    --bg:#f7f4ed;
+    --panel:#fffdf8;
+    --ink:#2c2925;
+    --muted:#6d675f;
+    --line:#ded7cc;
+    --blue:#315f8f;
+    --blue-soft:#e8f0f8;
+    --green:#4e7a5a;
+    --green-soft:#eaf3ec;
+    --amber:#9a6b2e;
+    --amber-soft:#f7efe1;
+    --red:#9b4a46;
+    --red-soft:#f8e9e7;
+    --shadow:0 14px 36px rgba(56,48,40,.10);
+    --radius:24px;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  body{min-height:100vh}
+
+  .app{
+    width:min(1180px, 96vw);
+    margin:0 auto;
+    padding:28px 0 40px;
+  }
+
+  .topbar{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:24px;
+    margin-bottom:18px;
+  }
+
+  .eyebrow{
+    font-size:14px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-weight:700;
+    margin-bottom:7px;
+  }
+
+  h1{
+    margin:0;
+    font-size:clamp(28px,4vw,54px);
+    line-height:1.02;
+    letter-spacing:-.03em;
+  }
+
+  .subtitle{
+    margin:10px 0 0;
+    font-size:clamp(16px,1.7vw,22px);
+    color:var(--muted);
+  }
+
+  .score-chip{
+    flex:none;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:10px 16px;
+    font-weight:700;
+    box-shadow:var(--shadow);
+    white-space:nowrap;
+  }
+
+  .progress-wrap{
+    background:rgba(255,255,255,.55);
+    border:1px solid var(--line);
+    border-radius:999px;
+    height:14px;
+    overflow:hidden;
+    margin-bottom:22px;
+  }
+  .progress{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--blue),#6b8fb6);
+    transition:width .25s ease;
+  }
+
+  .quiz-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow);
+    border-radius:var(--radius);
+    overflow:hidden;
+  }
+
+  .section-strip{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:16px 22px;
+    background:var(--blue-soft);
+    border-bottom:1px solid var(--line);
+  }
+  .section-name{
+    font-size:18px;
+    font-weight:800;
+  }
+  .counter{
+    color:var(--muted);
+    font-weight:700;
+    font-size:14px;
+  }
+
+  .question-area{
+    padding:28px;
+  }
+
+  .question{
+    font-size:clamp(23px,2.6vw,38px);
+    line-height:1.2;
+    font-weight:800;
+    letter-spacing:-.02em;
+    margin:0 0 26px;
+  }
+
+  .answers{
+    display:grid;
+    gap:14px;
+  }
+
+  .answer{
+    appearance:none;
+    width:100%;
+    border:1px solid var(--line);
+    background:white;
+    color:var(--ink);
+    border-radius:18px;
+    padding:17px 18px;
+    display:grid;
+    grid-template-columns:44px 1fr;
+    gap:14px;
+    align-items:start;
+    text-align:left;
+    font:inherit;
+    font-size:clamp(16px,1.5vw,20px);
+    line-height:1.35;
+    cursor:pointer;
+    transition:transform .12s ease,border-color .12s ease,background .12s ease;
+  }
+  .answer:hover{transform:translateY(-1px);border-color:#b8afa3}
+  .answer:focus-visible{outline:3px solid rgba(49,95,143,.25);outline-offset:2px}
+  .letter{
+    width:36px;height:36px;border-radius:12px;
+    background:#f1eee9;
+    display:grid;place-items:center;
+    font-weight:900;
+  }
+  .answer.correct{
+    background:var(--green-soft);
+    border-color:#9bc2a3;
+  }
+  .answer.correct .letter{
+    background:#cfe5d4;
+    color:#285436;
+  }
+  .answer.wrong{
+    background:var(--red-soft);
+    border-color:#d9aaa6;
+  }
+  .answer.wrong .letter{
+    background:#f0c8c4;
+    color:#70302c;
+  }
+  .answer.dimmed{opacity:.58}
+  .answer[disabled]{cursor:default}
+
+  .feedback{
+    margin-top:20px;
+    border-radius:18px;
+    padding:16px 18px;
+    display:none;
+    font-size:17px;
+    line-height:1.45;
+  }
+  .feedback.show{display:block}
+  .feedback.good{
+    background:var(--green-soft);
+    border:1px solid #b8d4be;
+  }
+  .feedback.bad{
+    background:var(--red-soft);
+    border:1px solid #e1b8b4;
+  }
+  .feedback strong{display:block;margin-bottom:4px}
+
+  .controls{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:20px 28px 26px;
+    border-top:1px solid var(--line);
+  }
+
+  button.nav{
+    border:1px solid var(--line);
+    background:white;
+    color:var(--ink);
+    border-radius:14px;
+    padding:12px 18px;
+    font-weight:800;
+    font-size:16px;
+    cursor:pointer;
+  }
+  button.nav.primary{
+    background:var(--blue);
+    color:white;
+    border-color:var(--blue);
+  }
+  button.nav:disabled{opacity:.4;cursor:not-allowed}
+
+  .hint{
+    color:var(--muted);
+    font-size:14px;
+    text-align:center;
+    flex:1;
+  }
+
+  .result{
+    display:none;
+    padding:40px 28px;
+    text-align:center;
+  }
+  .result.show{display:block}
+  .result h2{
+    font-size:clamp(30px,4vw,50px);
+    margin:0 0 10px;
+  }
+  .result .big{
+    font-size:clamp(52px,8vw,92px);
+    font-weight:900;
+    line-height:1;
+    margin:18px 0;
+  }
+  .result p{
+    color:var(--muted);
+    font-size:18px;
+    max-width:720px;
+    margin:0 auto 24px;
+  }
+
+  .section-summary{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px;
+    margin:24px auto 30px;
+    max-width:820px;
+  }
+  .summary-card{
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:16px;
+    background:white;
+  }
+  .summary-card strong{display:block;font-size:18px;margin-bottom:4px}
+  .summary-card span{color:var(--muted)}
+
+  .footer-note{
+    text-align:center;
+    color:var(--muted);
+    font-size:13px;
+    margin-top:14px;
+  }
+
+  @media (max-width:760px){
+    .app{padding-top:16px}
+    .topbar{flex-direction:column}
+    .question-area{padding:20px}
+    .controls{padding:16px 20px 20px;flex-wrap:wrap}
+    .hint{order:3;flex-basis:100%}
+    .section-summary{grid-template-columns:1fr}
+    .answer{grid-template-columns:38px 1fr;padding:15px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{scroll-behavior:auto!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">End-of-lecture check</div>
+      <h1>Embedded AI & SVM Quiz</h1>
+      <p class="subtitle">Embedded Systems · Support Vector Machines · Efficient Implementation</p>
+    </div>
+    <div class="score-chip" id="scoreChip">Score: 0 / 0</div>
+  </div>
+
+  <div class="progress-wrap" aria-label="Quiz progress">
+    <div class="progress" id="progress"></div>
+  </div>
+
+  <section class="quiz-card" id="quizCard">
+    <div class="section-strip">
+      <div class="section-name" id="sectionName"></div>
+      <div class="counter" id="counter"></div>
+    </div>
+
+    <div class="question-area" id="questionArea">
+      <h2 class="question" id="questionText"></h2>
+      <div class="answers" id="answers"></div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+    </div>
+
+    <div class="controls">
+      <button class="nav" id="backBtn" type="button">← Back</button>
+      <div class="hint">Tip: keys 1–4 select an answer; ← / → navigate.</div>
+      <button class="nav primary" id="nextBtn" type="button" disabled>Next →</button>
+    </div>
+
+    <div class="result" id="result">
+      <div class="eyebrow">Quiz complete</div>
+      <h2>How well did the learning goals land?</h2>
+      <div class="big" id="finalScore"></div>
+      <p id="finalMessage"></p>
+      <div class="section-summary" id="sectionSummary"></div>
+      <button class="nav primary" id="restartBtn" type="button">Restart quiz</button>
+    </div>
+  </section>
+
+  <div class="footer-note">Self-contained HTML · no external libraries · suitable for launching from a slide deck</div>
+</div>
+
+<script>
+(() => {
+  const quiz = [
+    {
+      section:"1 · Embedded Systems",
+      q:"Which description best characterizes an embedded system?",
+      options:[
+        "A general-purpose computer optimized mainly for interactive desktop applications",
+        "A computing system integrated into a larger physical product to perform a dedicated function under specific resource and timing constraints",
+        "Any machine-learning model that is executed without an internet connection",
+        "A computer system that must always contain sensors, actuators, and a real-time operating system"
+      ],
+      correct:1,
+      feedback:"Embedded systems are computing systems integrated into larger physical products for dedicated functions, often under constraints such as memory, energy, timing, cost, and reliability."
+    },
+    {
+      section:"1 · Embedded Systems",
+      q:"Why can moving AI inference from the cloud onto an embedded controller be technically important even if the cloud model has the same prediction accuracy?",
+      options:[
+        "Because embedded execution automatically improves the statistical generalization of the model",
+        "Because local inference can reduce latency, network dependency, and data-transfer requirements",
+        "Because microcontrollers always perform floating-point operations faster than cloud accelerators",
+        "Because embedded systems do not require validation once the model is deployed"
+      ],
+      correct:1,
+      feedback:"Local inference can provide lower and more predictable latency, work without connectivity, and reduce how much sensor data must be transmitted."
+    },
+    {
+      section:"1 · Embedded Systems",
+      q:"A vibration-based fault classifier must react within 2 ms on a machine controller with 64 kB RAM and no reliable network connection. Which engineering concern is most characteristic of the embedded-AI problem?",
+      options:[
+        "Maximizing training accuracy regardless of model size or runtime",
+        "Balancing predictive quality with latency, memory consumption, computational cost, and reliability",
+        "Choosing the model with the largest possible number of parameters",
+        "Moving all preprocessing and inference to a remote server"
+      ],
+      correct:1,
+      feedback:"Embedded AI is a system-design problem: predictive quality must be balanced against timing, memory, computation, power, reliability, and hardware constraints."
+    },
+
+    {
+      section:"2 · Support Vector Machines",
+      q:"What is the central geometric intuition behind a linear Support Vector Machine?",
+      options:[
+        "Find a separating hyperplane that maximizes the distance to the nearest training observations",
+        "Place the decision boundary through the center of each class distribution",
+        "Minimize the average Euclidean distance between all observations of the same class",
+        "Choose the separator that maximizes the number of observations far away from the origin"
+      ],
+      correct:0,
+      feedback:"A linear SVM seeks a maximum-margin separator. The closest observations constrain that margin and become the support vectors."
+    },
+    {
+      section:"2 · Support Vector Machines",
+      q:"Why are support vectors particularly important after an SVM has been trained?",
+      options:[
+        "They are the observations closest to the decision boundary and determine the position of the maximum-margin separator",
+        "They are the observations with the largest feature values and therefore dominate normalization",
+        "They are randomly selected examples retained only to estimate test accuracy",
+        "They are the class centroids used to compute the decision threshold"
+      ],
+      correct:0,
+      feedback:"Support vectors lie on or inside the margin and determine the fitted SVM decision boundary; distant observations often have no direct effect on that boundary."
+    },
+    {
+      section:"2 · Support Vector Machines",
+      q:"For a soft-margin SVM, what is the most likely effect of increasing C substantially while keeping the data and all other settings fixed?",
+      options:[
+        "Margin violations become more expensive, so the model tends to fit the training data more strictly and may use a narrower margin",
+        "Margin violations become cheaper, so the model tends to accept more training errors in exchange for a wider margin",
+        "The kernel automatically becomes more nonlinear",
+        "The number of input features is automatically reduced"
+      ],
+      correct:0,
+      feedback:"A larger C increases the penalty for margin violations, shifting the trade-off toward fitting the training data more strictly and potentially reducing the margin."
+    },
+
+    {
+      section:"3 · Efficient Implementation",
+      q:"Why is it useful to distinguish model-development efficiency from inference efficiency when deploying an ML model to an embedded controller?",
+      options:[
+        "Because the tools that make experimentation fast for engineers are not necessarily the tools that minimize runtime, memory use, and dependencies on the target device",
+        "Because an efficient training algorithm guarantees equally efficient inference on every hardware platform",
+        "Because inference efficiency matters only for neural networks and not for linear models",
+        "Because embedded inference does not need to reproduce the model trained during development"
+      ],
+      correct:0,
+      feedback:"Development and deployment optimize different objectives: developer productivity and experimentation versus deterministic, resource-efficient execution on the target."
+    },
+    {
+      section:"3 · Efficient Implementation",
+      q:"Why is Python often preferable during ML development while C or C++ is often preferable for deployment on a microcontroller?",
+      options:[
+        "Python provides rapid experimentation and rich ML libraries, while C/C++ provides low-overhead execution, explicit memory control, and easier integration with embedded hardware",
+        "Python always produces more accurate models, while C/C++ changes the mathematics to improve inference speed",
+        "Python is required for floating-point calculations, while C/C++ is restricted to integer arithmetic",
+        "C/C++ is preferable mainly because it automatically retrains the model whenever new sensor data arrives"
+      ],
+      correct:0,
+      feedback:"Python is excellent for experimentation and ML tooling; C/C++ is well suited to resource-constrained, predictable execution close to hardware."
+    },
+    {
+      section:"3 · Efficient Implementation",
+      q:"A linear SVM is trained in Python and deployed in C using score = wᵀx + b followed by a threshold at zero. Which statement best explains why inference can be extremely efficient?",
+      options:[
+        "Inference requires mainly a fixed number of multiply-add operations plus one comparison, rather than solving the SVM optimization problem again",
+        "The microcontroller recomputes the maximum-margin optimization for every new observation",
+        "All support vectors and the complete training dataset must be loaded into RAM for every prediction",
+        "The C compiler replaces the SVM with a lookup table regardless of the model or feature values"
+      ],
+      correct:0,
+      feedback:"Training solves the optimization problem once. A deployed linear SVM only evaluates the learned affine decision function and applies a threshold."
+    }
+  ];
+
+  let index = 0;
+  let answers = Array(quiz.length).fill(null);
+
+  const sectionName = document.getElementById("sectionName");
+  const counter = document.getElementById("counter");
+  const questionText = document.getElementById("questionText");
+  const answersEl = document.getElementById("answers");
+  const feedback = document.getElementById("feedback");
+  const backBtn = document.getElementById("backBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const progress = document.getElementById("progress");
+  const scoreChip = document.getElementById("scoreChip");
+  const questionArea = document.getElementById("questionArea");
+  const result = document.getElementById("result");
+  const finalScore = document.getElementById("finalScore");
+  const finalMessage = document.getElementById("finalMessage");
+  const sectionSummary = document.getElementById("sectionSummary");
+  const restartBtn = document.getElementById("restartBtn");
+
+  function answeredCount(){
+    return answers.filter(a => a !== null).length;
+  }
+
+  function score(){
+    return answers.reduce((s,a,i) => s + (a === quiz[i].correct ? 1 : 0), 0);
+  }
+
+  function render(){
+    result.classList.remove("show");
+    questionArea.style.display = "";
+    document.querySelector(".controls").style.display = "";
+
+    const item = quiz[index];
+    sectionName.textContent = item.section;
+    counter.textContent = `Question ${index + 1} of ${quiz.length}`;
+    questionText.textContent = item.q;
+    answersEl.innerHTML = "";
+
+    item.options.forEach((text, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "answer";
+      btn.innerHTML = `<span class="letter">${String.fromCharCode(65+i)}</span><span>${text}</span>`;
+      btn.addEventListener("click", () => selectAnswer(i));
+      answersEl.appendChild(btn);
+    });
+
+    if(answers[index] !== null){
+      applyAnswerState();
+    } else {
+      feedback.className = "feedback";
+      feedback.textContent = "";
+    }
+
+    backBtn.disabled = index === 0;
+    nextBtn.disabled = answers[index] === null;
+    nextBtn.textContent = index === quiz.length - 1 ? "Finish →" : "Next →";
+
+    progress.style.width = `${(answeredCount()/quiz.length)*100}%`;
+    scoreChip.textContent = `Score: ${score()} / ${answeredCount()}`;
+  }
+
+  function selectAnswer(i){
+    if(answers[index] !== null) return;
+    answers[index] = i;
+    applyAnswerState();
+    nextBtn.disabled = false;
+    progress.style.width = `${(answeredCount()/quiz.length)*100}%`;
+    scoreChip.textContent = `Score: ${score()} / ${answeredCount()}`;
+  }
+
+  function applyAnswerState(){
+    const item = quiz[index];
+    const selected = answers[index];
+    const buttons = [...answersEl.querySelectorAll(".answer")];
+
+    buttons.forEach((btn,i) => {
+      btn.disabled = true;
+      if(i === item.correct) btn.classList.add("correct");
+      else if(i === selected) btn.classList.add("wrong");
+      else btn.classList.add("dimmed");
+    });
+
+    const isCorrect = selected === item.correct;
+    feedback.className = `feedback show ${isCorrect ? "good" : "bad"}`;
+    feedback.innerHTML = `<strong>${isCorrect ? "Correct." : "Not quite."}</strong>${item.feedback}`;
+  }
+
+  function showResults(){
+    questionArea.style.display = "none";
+    document.querySelector(".controls").style.display = "none";
+    result.classList.add("show");
+    progress.style.width = "100%";
+
+    const total = score();
+    const pct = Math.round((total/quiz.length)*100);
+    finalScore.textContent = `${total} / ${quiz.length}`;
+
+    finalMessage.textContent =
+      pct >= 89 ? "Strong result — the main concepts and trade-offs are well understood." :
+      pct >= 67 ? "Good result — revisit the questions where engineering trade-offs were less clear." :
+      "Useful signal — revisit the three concept blocks before moving on.";
+
+    const sections = [
+      "1 · Embedded Systems",
+      "2 · Support Vector Machines",
+      "3 · Efficient Implementation"
+    ];
+
+    sectionSummary.innerHTML = sections.map(section => {
+      const ids = quiz.map((q,i) => q.section === section ? i : -1).filter(i => i >= 0);
+      const sc = ids.reduce((s,i) => s + (answers[i] === quiz[i].correct ? 1 : 0), 0);
+      const title = section.replace(/^\d+\s·\s/,"");
+      return `<div class="summary-card"><strong>${title}</strong><span>${sc} / ${ids.length} correct</span></div>`;
+    }).join("");
+  }
+
+  backBtn.addEventListener("click", () => {
+    if(index > 0){ index--; render(); }
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if(answers[index] === null) return;
+    if(index === quiz.length - 1) showResults();
+    else { index++; render(); }
+  });
+
+  restartBtn.addEventListener("click", () => {
+    index = 0;
+    answers = Array(quiz.length).fill(null);
+    render();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if(result.classList.contains("show")) return;
+    if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)) return;
+
+    if(["1","2","3","4"].includes(e.key) && answers[index] === null){
+      selectAnswer(Number(e.key)-1);
+    } else if(e.key === "ArrowRight" && answers[index] !== null){
+      e.preventDefault();
+      if(index === quiz.length - 1) showResults();
+      else { index++; render(); }
+    } else if(e.key === "ArrowLeft" && index > 0){
+      e.preventDefault();
+      index--;
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
